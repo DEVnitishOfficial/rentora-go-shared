@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en
+reviews:
+  profile: assertive
+  auto_review: { enabled: true, drafts: false }
+  path_filters: ["!**/*.gen.go", "!**/sqlc/**", "!go.sum"]
+  path_instructions:
+    - path: "**/*.go"
+      instructions: |
+        Org isolation is the top rule. Flag an org ID read from a path, query,
+        header or body, and org data read outside database.InOrg.
+        Flag logged names, phone numbers, ID numbers, tokens or document links.
+        Flag money stored as a decimal; it must be whole paise.
+    - path: "**/*.sql"
+      instructions: |
+        Every table with org_id must ENABLE and FORCE row-level security and
+        have a policy with both USING and WITH CHECK.

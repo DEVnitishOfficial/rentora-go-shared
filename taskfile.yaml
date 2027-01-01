@@ -1,0 +1,30 @@
+version: "3"
+
+tasks:
+  default:
+    desc: List the commands
+    silent: true
+    cmds: [task --list]
+
+  check:
+    desc: Run every check except the integration tests
+    deps: [lint, test]
+
+  test:
+    desc: Unit tests
+    cmds: [go test ./...]
+
+  test:integration:
+    desc: Tests against Postgres and local AWS (run `task up` in the workspace first)
+    env:
+      TEST_DATABASE_URL: '{{.TEST_DATABASE_URL | default "postgres://postgres:local-only@localhost:5440/postgres"}}'
+      TEST_AWS_ENDPOINT: '{{.TEST_AWS_ENDPOINT | default "http://localhost:4566"}}'
+    cmds: ["go test -tags integration -run '^TestIntegration_' ./..."]
+
+  lint:
+    desc: Lint, including the integration tests
+    cmds: [golangci-lint run]
+
+  fmt:
+    desc: Format the code
+    cmds: [golangci-lint fmt]
