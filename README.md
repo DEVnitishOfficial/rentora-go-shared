@@ -16,7 +16,7 @@ Shared Go code for every Rentora service. It holds the security rules in one pla
 | `apierror` | The one error shape. Internal details never reach the caller |
 | `logger` | JSON logs that hide phone, email, ID numbers and tokens |
 | `httpserver` | Router, health checks, timeouts, clean shutdown |
-| `requestid`, `config` | Request IDs, settings |
+| `requestid`, `config`, `clock` | Request IDs, settings, the date in India |
 | `testdb`, `apitest` | For tests: databases, logins, and replies checked against the contract |
 
 ## Commands
