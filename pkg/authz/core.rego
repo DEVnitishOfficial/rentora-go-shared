@@ -15,7 +15,8 @@ allow if {
 	org_ok(role)
 }
 
-# Only the platform admin may act without belonging to an org.
+# Two roles may act without an org: the platform admin, and someone who has just
+# signed up and is about to create their org.
 org_ok(_) if input.org_id != ""
 
-org_ok(role) if role == "platform-admin"
+org_ok(role) if role in {"platform-admin", "registered"}

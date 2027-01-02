@@ -18,6 +18,7 @@ const policy = `package rentora.permissions
 import rego.v1
 permissions contains {"method": "GET", "path": "/v1/invoices/:id", "roles": ["org-owner"]}
 permissions contains {"method": "POST", "path": "/v1/orgs/:id/verify", "roles": ["platform-admin"]}
+permissions contains {"method": "POST", "path": "/v1/orgs", "roles": ["registered"]}
 `
 
 func TestAllow(t *testing.T) {
@@ -39,6 +40,9 @@ func TestAllow(t *testing.T) {
 		{"route not listed", "GET", "/v1/secret", auth.Principal{OrgID: org, Roles: []string{"org-owner", "platform-admin"}}, false},
 		{"admin without org", "POST", "/v1/orgs/:id/verify", auth.Principal{Roles: []string{"platform-admin"}}, true},
 		{"admin cannot read invoices", "GET", "/v1/invoices/:id", auth.Principal{Roles: []string{"platform-admin"}}, false},
+		{"new user creates an org", "POST", "/v1/orgs", auth.Principal{Roles: []string{"registered"}}, true},
+		{"new user cannot read invoices", "GET", "/v1/invoices/:id", auth.Principal{Roles: []string{"registered"}}, false},
+		{"new user role does not lend its org exemption", "GET", "/v1/invoices/:id", auth.Principal{Roles: []string{"registered", "org-owner"}}, false},
 		{"admin role does not lend its org exemption", "GET", "/v1/invoices/:id", auth.Principal{Roles: []string{"platform-admin", "org-owner"}}, false},
 	}
 	for _, tc := range cases {

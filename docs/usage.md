@@ -61,4 +61,4 @@ If saving the lease fails, no event is sent. If the event broker is down, the ev
 ## Limits to know
 
 - The logger hides fields **by name**. It cannot see inside a struct or a message, so never log a whole renter.
-- The token needs an `org_id` claim. Step 2 adds it in Keycloak, where users must not be able to edit it.
+- `org_id` in the token comes from Keycloak, where only an admin can set it. See `rentora-iam`.
