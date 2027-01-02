@@ -84,7 +84,10 @@ func (v *Verifier) Verify(ctx context.Context, raw string) (Principal, error) {
 	return p, nil
 }
 
-type ctxKey struct{}
+type (
+	ctxKey   struct{}
+	tokenKey struct{}
+)
 
 // Middleware rejects a request without a valid bearer token.
 func Middleware(v *Verifier, log *slog.Logger) gin.HandlerFunc {
@@ -100,7 +103,8 @@ func Middleware(v *Verifier, log *slog.Logger) gin.HandlerFunc {
 			apierror.Abort(c, log, unauthenticated.WithCause(err))
 			return
 		}
-		c.Request = c.Request.WithContext(With(c.Request.Context(), p))
+		ctx := context.WithValue(With(c.Request.Context(), p), tokenKey{}, raw)
+		c.Request = c.Request.WithContext(ctx)
 		c.Next()
 	}
 }
@@ -114,4 +118,11 @@ func With(ctx context.Context, p Principal) context.Context {
 func From(ctx context.Context) (Principal, bool) {
 	p, ok := ctx.Value(ctxKey{}).(Principal)
 	return p, ok
+}
+
+// Token returns the caller's own access token, to pass on to another Rentora
+// service. It is kept out of Principal so that logging a caller never shows it.
+func Token(ctx context.Context) string {
+	raw, _ := ctx.Value(tokenKey{}).(string)
+	return raw
 }

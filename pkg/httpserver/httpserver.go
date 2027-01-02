@@ -113,3 +113,23 @@ func Run(ctx context.Context, log *slog.Logger, addr string, h http.Handler) err
 	}
 	return nil
 }
+
+// Healthy asks the service on this machine whether it is ready. Docker runs it,
+// because the image has no shell or curl.
+func Healthy(ctx context.Context, addr string) error {
+	ctx, cancel := context.WithTimeout(ctx, checkTimeout+time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://127.0.0.1"+addr+"/readyz", nil)
+	if err != nil {
+		return err
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusOK {
+		return errors.New(res.Status)
+	}
+	return nil
+}

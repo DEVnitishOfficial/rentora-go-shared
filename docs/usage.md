@@ -3,24 +3,14 @@
 ## A request, from start to end
 
 ```go
-r := httpserver.NewRouter(log, map[string]httpserver.Check{"db": pool.Ping})
-v1 := r.Group("/v1", auth.Middleware(verifier, log), authz.Middleware(policy, log))
+rules, _ := contract.Load(spec)                 // the service's OpenAPI file
+checks, _ := rules.Guard(ctx, log, verifier)    // login, role, input
+v1 := httpserver.NewRouter(log, ready).Group("", checks...)
 
-v1.GET("/renters", func(c *gin.Context) {
-    ctx := c.Request.Context()
-    caller, _ := auth.From(ctx)
-    err := database.InOrg(ctx, pool, caller.OrgID, func(tx pgx.Tx) error {
-        // Only this org's rows are visible here.
-        return nil
-    })
-    if err != nil {
-        apierror.Abort(c, log, err)
-        return
-    }
-})
+// In a handler, only the caller's own org is visible:
+caller, _ := auth.From(ctx)
+err := database.InOrg(ctx, pool, caller.OrgID, func(tx pgx.Tx) error { ... })
 ```
-
-Order matters: `auth` first, then `authz`.
 
 ## Every table with org data needs this
 
@@ -36,14 +26,15 @@ If you forget it, PostgreSQL does **not** hide other orgs' rows.
 
 ## Permissions
 
-```rego
-package rentora.permissions
-import rego.v1
+They come from `x-allowed-roles` in the contract. A route without it returns 403.
 
-permissions contains {"method": "GET", "path": "/v1/renters", "roles": ["org-owner"]}
+## Asking another service
+
+```go
+err := peer.Service("http://property:8080").Get(ctx, "/v1/units/"+id, &unit)
 ```
 
-A route that is not listed returns 403.
+It sends the owner's own login, so the other service does its own checks.
 
 ## Sending an event
 
